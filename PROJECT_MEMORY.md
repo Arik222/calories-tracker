@@ -95,3 +95,7 @@ Read failures show a separate retry screen, not a new request for consent. Agree
 ## CI runner compatibility — 2026-11-19
 
 Run Tests failed during Chromium dependency installation because ubuntu-latest resolved to Ubuntu 26.04, unsupported by the resolved Playwright 1.59.1. No browser tests ran in those failed jobs; the four Node regression scripts passed before browser installation. Pin the job runner to ubuntu-24.04 so hosted image major-version changes do not silently break browser setup. App code and user data are unchanged by this CI fix.
+
+## One-time encouragement announcement
+
+An additional account-wide announcement shows the exact user-requested Hebrew encouragement text on the next app open after consent. It uses a dedicated modal and `announcement_2026_12_03` boolean in Supabase user metadata, acknowledged only when dismissed. Per-user local acknowledgement avoids repeat display if metadata sync fails and retries synchronization on a later visit. No schema migration, user targeting, or existing milestone flags are required. Announcement text is identical for all accounts as requested. Regression: `node tests/december-message.cjs`. Existing uncommitted days-count cheer work is preserved locally and excluded from this announcement commit.

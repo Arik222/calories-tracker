@@ -25,6 +25,7 @@ jobs:
 
       - name: Check save errors and daily reminders
         run: |
+          node tests/december-message.cjs
           node tests/consent.cjs
           node tests/save-errors.cjs
           node tests/reminder.cjs

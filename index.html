@@ -1434,6 +1434,45 @@
     document.getElementById('appScreen').style.display  = 'block';
     document.getElementById('userEmail').textContent = currentUser.email;
     hideLoading();
+    showDecemberMessage();
+  }
+
+  // One-time announcement, scoped to each signed-in account.
+  const DECEMBER_MESSAGE_KEY = 'announcement_2026_12_03';
+  let decemberMessageOwner = null;
+
+  function decemberMessageLocalKey(uid) { return DECEMBER_MESSAGE_KEY + ':' + uid; }
+
+  function showDecemberMessage() {
+    if (!currentUser) return;
+    const uid = currentUser.id;
+    if (currentUser.user_metadata?.[DECEMBER_MESSAGE_KEY]) return;
+    let dismissed = false;
+    try { dismissed = !!localStorage.getItem(decemberMessageLocalKey(uid)); } catch (_) {}
+    if (dismissed) {
+      persistDecemberMessage(uid);
+      return;
+    }
+    decemberMessageOwner = uid;
+    document.getElementById('decemberMessageModal').style.display = 'flex';
+  }
+
+  async function persistDecemberMessage(uid) {
+    if (currentUser?.id !== uid) return;
+    try {
+      const { error } = await db.auth.updateUser({ data: { [DECEMBER_MESSAGE_KEY]: true } });
+      if (error) throw error;
+      if (currentUser?.id === uid) currentUser.user_metadata = { ...currentUser.user_metadata, [DECEMBER_MESSAGE_KEY]: true };
+    } catch (error) { console.error('Announcement acknowledgement sync failed:', error); }
+  }
+
+  function closeDecemberMessage() {
+    const uid = decemberMessageOwner;
+    decemberMessageOwner = null;
+    document.getElementById('decemberMessageModal').style.display = 'none';
+    if (!uid || currentUser?.id !== uid) return;
+    try { localStorage.setItem(decemberMessageLocalKey(uid), '1'); } catch (_) {}
+    persistDecemberMessage(uid);
   }
 
   // ─── Auth ────────────────────────────────────────────────────
@@ -3399,6 +3438,8 @@
         showLoading();
         await loadAndShowApp();
       } else if (event === 'SIGNED_OUT') {
+        decemberMessageOwner = null;
+        document.getElementById('decemberMessageModal').style.display = 'none';
         ++measurementLoadVersion;
         bodyMeasurementsOwner = null;
         bodyMeasurements = [];
@@ -3431,6 +3472,14 @@
     <p role="alert">לא ניתן לבדוק את אישור התנאים כרגע. בדקו את החיבור ונסו שוב.</p>
     <button type="button" class="modal-btn-save" onclick="retryConsentCheck()">נסה שוב</button>
     <button type="button" class="modal-btn-skip" onclick="disagreeToConsentGate()">התנתקות</button>
+  </div>
+</div>
+
+<div id="decemberMessageModal" class="modal-overlay" style="display:none; z-index:10002;" role="dialog" aria-modal="true" aria-labelledby="decemberMessageText">
+  <div class="milestone-card" dir="rtl" style="max-height:85vh; overflow-y:auto;">
+    <span aria-hidden="true" style="font-size:2rem;">💚</span>
+    <p id="decemberMessageText" style="line-height:1.9; text-align:right; margin:14px 0;">כל הכבוד שהגעת עד הלום! עשית משהו טוב לגוף שלך והוא מודה לך. את בריאה יותר, רזה יותר, ומוצלחת יותר. לגיטימי להפסיק ולהרפות קצת, רק תשתדלי לזכור את כל מה שלמדת על קלוריות, איפוק, בריאות ומעקב. בהצלחה!</p>
+    <button type="button" class="btn-milestone" onclick="closeDecemberMessage()">תודה 💚</button>
   </div>
 </div>
 
